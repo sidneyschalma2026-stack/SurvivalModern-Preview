@@ -34,7 +34,7 @@ button:hover,button.active{background:#b0ce9d;color:#19231c;border-color:#b0ce9d
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>Survival Modern</strong><small>Prévia da ilha · árvores digitalizadas CC0</small><small><a href="https://polyhaven.com/a/tree_small_02" target="_blank" rel="noopener" style="color:#b9d6a6">Modelo 3D: Poly Haven</a></small></div>
+<div id="brand" class="panel"><strong>Survival Modern</strong><small>Ilha com árvores, terreno e personagem realistas</small><small><a href="https://polyhaven.com/a/tree_small_02" target="_blank" rel="noopener" style="color:#b9d6a6">Modelos e terreno: Poly Haven CC0 · Personagem: Mint CC0</a></small></div>
 <div id="inventory" class="panel">
   <span class="resource">Madeira <b id="wood">0</b></span>
   <span class="resource">Pedra <b id="stone">0</b></span>
@@ -73,13 +73,21 @@ const sea=new THREE.Mesh(new THREE.PlaneGeometry(5000,5000),waterMat);sea.rotati
 let seed=1977;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
 function noise(x,z){return Math.sin(x*.008+1.2)*Math.cos(z*.011-.8)*.52+Math.sin(x*.021+z*.016)*.24+Math.cos(z*.034-x*.019)*.12;}
 function heightAt(x,z){const r=Math.sqrt((x/760)**2+(z/690)**2);const mask=Math.max(0,1-r);return -24+Math.pow(mask,.66)*112+noise(x,z)*20*mask;}
-const N=180,extent=980,verts=[],cols=[],idx=[];
+const N=180,extent=980,verts=[],cols=[],uvs=[],idx=[];
 const sand=new THREE.Color(0xb9a47b),grass=new THREE.Color(0x536d46),high=new THREE.Color(0x62685d),snow=new THREE.Color(0xb9c0b6);
-for(let iz=0;iz<=N;iz++){const z=-extent+2*extent*iz/N;for(let ix=0;ix<=N;ix++){const x=-extent+2*extent*ix/N,h=heightAt(x,z);verts.push(x,h,z);let col;if(h<4)col=sand.clone().lerp(grass,Math.max(0,(h+8)/20));else if(h<55)col=grass.clone().lerp(high,Math.max(0,(h-42)/43));else col=high.clone().lerp(snow,Math.max(0,(h-91)/35));const n=noise(x,z);col.multiplyScalar(.95+n*.08);cols.push(col.r,col.g,col.b);}}
+for(let iz=0;iz<=N;iz++){const z=-extent+2*extent*iz/N;for(let ix=0;ix<=N;ix++){const x=-extent+2*extent*ix/N,h=heightAt(x,z);verts.push(x,h,z);uvs.push(x/14,z/14);let col;if(h<4)col=sand.clone().lerp(grass,Math.max(0,(h+8)/20));else if(h<55)col=grass.clone().lerp(high,Math.max(0,(h-42)/43));else col=high.clone().lerp(snow,Math.max(0,(h-91)/35));const n=noise(x,z);col.multiplyScalar(.95+n*.08);cols.push(col.r,col.g,col.b);}}
 for(let z=0;z<N;z++)for(let x=0;x<N;x++){const a=z*(N+1)+x,b=a+1,c=a+N+1,d=c+1;idx.push(a,c,b,b,c,d);}
-const terrainGeo=new THREE.BufferGeometry();terrainGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));terrainGeo.setIndex(idx);terrainGeo.computeVertexNormals();
+const terrainGeo=new THREE.BufferGeometry();terrainGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));terrainGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));terrainGeo.setIndex(idx);terrainGeo.computeVertexNormals();
 const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.94}));terrain.receiveShadow=true;scene.add(terrain);
-const beachMat=new THREE.MeshStandardMaterial({color:0xc3ad7d,roughness:.95});
+
+fetch('./assets/polyhaven/forrest_ground_01/manifest.json').then(r=>r.json()).then(m=>{
+ const dir='./assets/polyhaven/forrest_ground_01/',loader=new THREE.TextureLoader();
+ const configure=t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,1);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;};
+ terrain.material.map=configure(loader.load(dir+m.diffuse));terrain.material.map.encoding=THREE.sRGBEncoding;
+ terrain.material.normalMap=configure(loader.load(dir+m.normal));terrain.material.normalScale.set(.72,.72);
+ terrain.material.roughnessMap=configure(loader.load(dir+m.roughness));terrain.material.color.set(0xffffff);terrain.material.needsUpdate=true;
+}).catch(()=>showStatus('Usando terreno padrão.'));
+\nconst beachMat=new THREE.MeshStandardMaterial({color:0xc3ad7d,roughness:.95});
 function makeInstances(geometry,material,count){const m=new THREE.InstancedMesh(geometry,material,count);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
 const trunk=makeInstances(new THREE.CylinderGeometry(.42,.65,8,7),new THREE.MeshStandardMaterial({color:0x594432,roughness:1}),1500);
 const leafmat=new THREE.MeshStandardMaterial({color:0x345744,roughness:.9});
@@ -91,17 +99,15 @@ const oreMat=new THREE.MeshStandardMaterial({color:0x7f9c9b,roughness:.42,metaln
 const oreMesh=makeInstances(new THREE.OctahedronGeometry(1,1),oreMat,90);
 const dummy=new THREE.Object3D();
 let treeCount=0,rockCount=0,oreCount=0;const treePositions=[],resourceNodes=[];
-for(let i=0;i<8800;i++){const a=rand()*Math.PI*2,r=Math.sqrt(rand())*730,x=Math.cos(a)*r,z=Math.sin(a)*r*.88,h=heightAt(x,z);if(h<10)continue;const field=noise(x+410,z-130);if(field<-.27||rand()>.44)continue;const s=.72+rand()*.74;dummy.position.set(x,h+4*s,z);dummy.rotation.set(0,rand()*Math.PI*2,0);dummy.scale.setScalar(s);dummy.updateMatrix();trunk.setMatrixAt(treeCount,dummy.matrix);dummy.position.y=h+7*s;dummy.scale.set(s,s,s);dummy.updateMatrix();crown1.setMatrixAt(treeCount,dummy.matrix);dummy.position.y=h+12*s;dummy.scale.set(s*.78,s*.78,s*.78);dummy.updateMatrix();crown2.setMatrixAt(treeCount,dummy.matrix);dummy.position.y=h+16*s;dummy.scale.set(s*.52,s*.52,s*.52);dummy.updateMatrix();crown3.setMatrixAt(treeCount,dummy.matrix);treePositions.push({x,z,y:h,s,yaw:dummy.rotation.y});treeCount++;if(rand()<.055)resourceNodes.push({type:'wood',x:x,z:z,y:h,amount:4});}
+for(let i=0;i<8800;i++){const a=rand()*Math.PI*2,r=Math.sqrt(rand())*730,x=Math.cos(a)*r,z=Math.sin(a)*r*.88,h=heightAt(x,z);if(h<10)continue;const field=noise(x+410,z-130);if(field<-.27||rand()>.44||treeCount>=220)continue;const s=.72+rand()*.74;dummy.position.set(x,h+4*s,z);dummy.rotation.set(0,rand()*Math.PI*2,0);dummy.scale.setScalar(s);dummy.updateMatrix();trunk.setMatrixAt(treeCount,dummy.matrix);dummy.position.y=h+7*s;dummy.scale.set(s,s,s);dummy.updateMatrix();crown1.setMatrixAt(treeCount,dummy.matrix);dummy.position.y=h+12*s;dummy.scale.set(s*.78,s*.78,s*.78);dummy.updateMatrix();crown2.setMatrixAt(treeCount,dummy.matrix);dummy.position.y=h+16*s;dummy.scale.set(s*.52,s*.52,s*.52);dummy.updateMatrix();crown3.setMatrixAt(treeCount,dummy.matrix);treePositions.push({x,z,y:h,s,yaw:dummy.rotation.y});treeCount++;if(rand()<.055)resourceNodes.push({type:'wood',x:x,z:z,y:h,amount:4});}
 for(let i=0;i<900&&rockCount<260;i++){const a=rand()*Math.PI*2,r=90+Math.sqrt(rand())*760,x=Math.cos(a)*r,z=Math.sin(a)*r*.84,y=heightAt(x,z);if(y<2||y>83)continue;const s=1.6+rand()*4;dummy.position.set(x,y+s*.45,z);dummy.rotation.set(rand()*.25,rand()*Math.PI*2,rand()*.25);dummy.scale.set(s*1.3,s*.8,s);dummy.updateMatrix();rock.setMatrixAt(rockCount,dummy.matrix);if(rand()<.24)resourceNodes.push({type:'stone',x:x,z:z,y:y+s,amount:3});rockCount++;}
 for(let i=0;i<130&&oreCount<90;i++){const a=rand()*Math.PI*2,r=150+Math.sqrt(rand())*590,x=Math.cos(a)*r,z=Math.sin(a)*r*.85,y=heightAt(x,z);if(y<30)continue;const s=2+rand()*2.8;dummy.position.set(x,y+s,z);dummy.rotation.set(rand()*.2,rand()*Math.PI*2,rand()*.2);dummy.scale.set(s*.7,s*1.7,s*.7);dummy.updateMatrix();oreMesh.setMatrixAt(oreCount,dummy.matrix);resourceNodes.push({type:'ore',x:x,z:z,y:y+s*2,amount:2});oreCount++;}
 [trunk,crown1,crown2,crown3].forEach(m=>{m.count=treeCount;m.instanceMatrix.needsUpdate=true;});rock.count=rockCount;rock.instanceMatrix.needsUpdate=true;oreMesh.count=oreCount;oreMesh.instanceMatrix.needsUpdate=true;
 // Modelos digitalizados da Poly Haven substituem parte das árvores de baixo detalhe.
-const detailedTreeCount=Math.min(115,treePositions.length);
-for(let i=0;i<detailedTreeCount;i++){const zero=new THREE.Matrix4().makeScale(0,0,0);trunk.setMatrixAt(i,zero);crown1.setMatrixAt(i,zero);crown2.setMatrixAt(i,zero);crown3.setMatrixAt(i,zero);}
-[trunk,crown1,crown2,crown3].forEach(m=>m.instanceMatrix.needsUpdate=true);
+const detailedTreeCount=treePositions.length;
 if(window.THREE.GLTFLoader){
  fetch('./assets/polyhaven/tree_small_02/manifest.json').then(response=>response.json()).then(manifest=>new THREE.GLTFLoader().load('./assets/polyhaven/tree_small_02/'+manifest.model,gltf=>{
-  const source=gltf.scene;source.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(source);const assetScale=30/Math.max(1,bounds.max.y-bounds.min.y);const meshes=[];
+  const source=gltf.scene;source.updateMatrixWorld(true);for(let i=0;i<detailedTreeCount;i++){const zero=new THREE.Matrix4().makeScale(0,0,0);trunk.setMatrixAt(i,zero);crown1.setMatrixAt(i,zero);crown2.setMatrixAt(i,zero);crown3.setMatrixAt(i,zero);}[trunk,crown1,crown2,crown3].forEach(m=>m.instanceMatrix.needsUpdate=true);const bounds=new THREE.Box3().setFromObject(source);const assetScale=30/Math.max(1,bounds.max.y-bounds.min.y);const meshes=[];
   source.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;meshes.push({geometry:node.geometry,material:node.material,base:node.matrixWorld.clone()});}});
   const groups=meshes.map(item=>{const mesh=new THREE.InstancedMesh(item.geometry,item.material,detailedTreeCount);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return {mesh,base:item.base};});
   const pos=new THREE.Vector3(),rot=new THREE.Quaternion(),scale=new THREE.Vector3(assetScale,assetScale,assetScale),treeMatrix=new THREE.Matrix4();
@@ -113,7 +119,14 @@ if(window.THREE.GLTFLoader){
 const player=new THREE.Group();scene.add(player);
 const body=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,6,10),new THREE.MeshStandardMaterial({color:0x354a4b,roughness:.75}));body.position.y=5;body.castShadow=true;player.add(body);
 const head=new THREE.Mesh(new THREE.SphereGeometry(1.65,12,10),new THREE.MeshStandardMaterial({color:0xb78d6b,roughness:.9}));head.position.set(0,9.5,0);head.castShadow=true;player.add(head);
-player.position.set(0,heightAt(0,0),0);
+player.position.set(0,heightAt(0,0),0);\n
+const characterLoader=new THREE.GLTFLoader();
+characterLoader.load('./assets/character/realistic-human.glb',gltf=>{
+ const model=gltf.scene;const box=new THREE.Box3().setFromObject(model);const scale=12/Math.max(.1,box.max.y-box.min.y);
+ model.scale.setScalar(scale);model.position.y=-box.min.y*scale;model.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;if(n.material){n.material.roughness=Math.max(.5,n.material.roughness||.7);n.material.needsUpdate=true;}}});
+ body.visible=false;head.visible=false;player.add(model);showStatus('Personagem realista carregado.');
+},undefined,()=>showStatus('Modelo do personagem não carregou.'));
+
 let yaw=Math.PI,pitch=-.18,keys={},quality=2,buildMode=false,buildType=0,lastTime=performance.now(),statusTimer;
 let inventory={wood:40,stone:30,ore:5};
 function showStatus(msg){const el=document.getElementById('status');el.textContent=msg;el.classList.add('show');clearTimeout(statusTimer);statusTimer=setTimeout(()=>el.classList.remove('show'),1900);}
