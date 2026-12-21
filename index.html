@@ -87,7 +87,7 @@ fetch('./assets/polyhaven/forrest_ground_01/manifest.json').then(r=>r.json()).th
  terrain.material.normalMap=configure(loader.load(dir+m.normal));terrain.material.normalScale.set(.72,.72);
  terrain.material.roughnessMap=configure(loader.load(dir+m.roughness));terrain.material.color.set(0xffffff);terrain.material.needsUpdate=true;
 }).catch(()=>showStatus('Usando terreno padrão.'));
-\nconst beachMat=new THREE.MeshStandardMaterial({color:0xc3ad7d,roughness:.95});
+const beachMat=new THREE.MeshStandardMaterial({color:0xc3ad7d,roughness:.95});
 function makeInstances(geometry,material,count){const m=new THREE.InstancedMesh(geometry,material,count);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
 const trunk=makeInstances(new THREE.CylinderGeometry(.42,.65,8,7),new THREE.MeshStandardMaterial({color:0x594432,roughness:1}),1500);
 const leafmat=new THREE.MeshStandardMaterial({color:0x345744,roughness:.9});
@@ -119,7 +119,7 @@ if(window.THREE.GLTFLoader){
 const player=new THREE.Group();scene.add(player);
 const body=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,6,10),new THREE.MeshStandardMaterial({color:0x354a4b,roughness:.75}));body.position.y=5;body.castShadow=true;player.add(body);
 const head=new THREE.Mesh(new THREE.SphereGeometry(1.65,12,10),new THREE.MeshStandardMaterial({color:0xb78d6b,roughness:.9}));head.position.set(0,9.5,0);head.castShadow=true;player.add(head);
-player.position.set(0,heightAt(0,0),0);\n
+player.position.set(0,heightAt(0,0),0);
 const characterLoader=new THREE.GLTFLoader();
 characterLoader.load('./assets/character/realistic-human.glb',gltf=>{
  const model=gltf.scene;const box=new THREE.Box3().setFromObject(model);const scale=12/Math.max(.1,box.max.y-box.min.y);
