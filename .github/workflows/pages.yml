@@ -22,6 +22,41 @@ jobs:
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
+      - name: Baixar modelo CC0 de árvore
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import urllib.request
+          from urllib.parse import urlparse, unquote
+
+          headers = {"User-Agent": "SurvivalModernPreview/1.0 (https://github.com/sidneyschalma2026-stack/SurvivalModern-Preview)"}
+          request = urllib.request.Request("https://api.polyhaven.com/files/tree_small_02", headers=headers)
+          with urllib.request.urlopen(request, timeout=30) as response:
+              manifest = json.load(response)
+
+          model = manifest["gltf"]["1k"]["gltf"]
+          output = pathlib.Path("assets/polyhaven/tree_small_02")
+          output.mkdir(parents=True, exist_ok=True)
+
+          def download(url, target):
+              req = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(req, timeout=60) as response:
+                  data = response.read()
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(data)
+              return len(data)
+
+          main_name = unquote(pathlib.PurePosixPath(urlparse(model["url"]).path).name)
+          total = download(model["url"], output / main_name)
+          for relative_path, file_info in model.get("include", {}).items():
+              total += download(file_info["url"], output / relative_path)
+          (output / "CREDITS.txt").write_text(
+              "Tree Small 02 by Rico Cilliers, sourced from Poly Haven. CC0.\nhttps://polyhaven.com/a/tree_small_02\n",
+              encoding="utf-8"
+          )
+          print(f"Downloaded {main_name} and dependencies: {total / 1024 / 1024:.1f} MiB")
+          PY
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
       - name: Preparar apenas a página da prévia
