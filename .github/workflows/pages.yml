@@ -51,8 +51,9 @@ jobs:
           total = download(model["url"], output / main_name)
           for relative_path, file_info in model.get("include", {}).items():
               total += download(file_info["url"], output / relative_path)
+          (output / "manifest.json").write_text(json.dumps({"model": main_name}), encoding="utf-8")
           (output / "CREDITS.txt").write_text(
-              "Tree Small 02 by Rico Cilliers, sourced from Poly Haven. CC0.\nhttps://polyhaven.com/a/tree_small_02\n",
+              "Tree Small 02 by Rico Cilliers, sourced from Poly Haven. CC0.\\nhttps://polyhaven.com/a/tree_small_02\\n",
               encoding="utf-8"
           )
           print(f"Downloaded {main_name} and dependencies: {total / 1024 / 1024:.1f} MiB")
