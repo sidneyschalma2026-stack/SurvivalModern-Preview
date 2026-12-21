@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survival Modern — Prévia da Ilha</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,Segoe UI,Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#142426;color:#eef3ee}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+.panel{position:fixed;background:linear-gradient(135deg,rgba(18,29,28,.88),rgba(17,26,27,.66));border:1px solid rgba(219,234,222,.16);border-radius:12px;backdrop-filter:blur(9px);box-shadow:0 14px 40px #08120f55}
+#brand{top:18px;left:18px;padding:13px 17px;min-width:225px}
+#brand strong{font-size:14px;letter-spacing:.13em;text-transform:uppercase;color:#d9ead6}
+#brand small{display:block;margin-top:5px;color:#aab9ad;font-size:12px}
+#inventory{top:18px;right:18px;padding:12px 15px;display:flex;gap:17px;font-size:13px}
+.resource{color:#e7eee7}.resource b{font-size:16px;color:#fff;margin-left:4px}
+#help{left:18px;bottom:18px;padding:13px 16px;line-height:1.65;font-size:12px;color:#c7d1c8}
+#help b{color:#f2f7f0}kbd{display:inline-block;min-width:21px;text-align:center;background:#ffffff16;border:1px solid #ffffff28;border-radius:4px;padding:0 5px;color:#fff;font:inherit}
+#status{position:fixed;top:84px;left:50%;transform:translateX(-50%);padding:10px 16px;font-size:13px;opacity:0;transition:opacity .18s}
+#status.show{opacity:1}
+#aim{position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-5px;border:1px solid #ffffffbd;border-radius:50%;box-shadow:0 0 8px #0008;pointer-events:none}
+#quality{right:18px;bottom:18px;padding:10px;display:flex;gap:5px}
+button{border:1px solid #ffffff1c;background:#ffffff0b;color:#dbe5db;padding:7px 9px;border-radius:7px;cursor:pointer;font-size:11px}
+button:hover,button.active{background:#b0ce9d;color:#19231c;border-color:#b0ce9d}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 38%,#355444,#172321 68%);z-index:3}
+#loading div{max-width:420px;text-align:center;padding:28px}
+#loading h1{letter-spacing:.12em;font-size:22px}
+#loading p{font-size:13px;color:#c0cec1;line-height:1.5}
+#start{margin-top:12px;padding:12px 20px;background:#a5c791;color:#17231a;font-weight:700;font-size:13px}
+#mobile{display:none;position:fixed;bottom:100px;left:18px;gap:6px}
+#mobile button{width:45px;height:45px;font-size:18px}
+@media(max-width:700px){#inventory{top:auto;bottom:18px;right:12px;gap:8px;font-size:11px;padding:10px}#brand{top:12px;left:12px;padding:10px}#help{left:12px;bottom:76px;font-size:11px}#quality{right:10px;top:75px;bottom:auto;flex-direction:column}#mobile{display:flex;flex-wrap:wrap;width:100px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="brand" class="panel"><strong>Survival Modern</strong><small>Prévia jogável • ilha procedural</small></div>
+<div id="inventory" class="panel">
+  <span class="resource">Madeira <b id="wood">0</b></span>
+  <span class="resource">Pedra <b id="stone">0</b></span>
+  <span class="resource">Minério <b id="ore">0</b></span>
+</div>
+<div id="status" class="panel"></div>
+<div id="aim"></div>
+<div id="help" class="panel">
+  <b>Movimento</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · olhar: mouse<br>
+  <b>Coletar</b> <kbd>E</kbd> · construir <kbd>B</kbd> · peças <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> · colocar: clique<br>
+  <b>Qualidade</b> <kbd>F1</kbd> baixa · <kbd>F2</kbd> média · <kbd>F3</kbd> alta · <kbd>F4</kbd> ultra · salvar <kbd>F5</kbd>
+</div>
+<div id="quality" class="panel">
+  <button data-quality="0">Baixa</button><button data-quality="1">Média</button><button data-quality="2" class="active">Alta</button><button data-quality="3">Ultra</button>
+</div>
+<div id="mobile">
+  <button data-key="w">↑</button><button data-key="a">←</button><button data-key="s">↓</button><button data-key="d">→</button>
+  <button data-action="interact">E</button><button data-action="build">B</button>
+</div>
+<div id="loading"><div><h1>SURVIVAL MODERN</h1><p>Prévia 3D de exploração, coleta e construção. Esta cena roda no navegador e não é o projeto Unreal final.</p><button id="start">ENTRAR NA ILHA</button><p id="loadmsg">Carregando cenário…</p></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+if(!window.THREE){document.getElementById('loadmsg').textContent='Não foi possível carregar a biblioteca 3D. Verifique a conexão com a internet e abra novamente.';return;}
+const THREE=window.THREE, root=document.getElementById('game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91b6c4);scene.fog=new THREE.FogExp2(0x91b6c4,0.00048);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,5000);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd5e5ed,0x384338,1.18));
+const sun=new THREE.DirectionalLight(0xffe5c0,2.3);sun.position.set(-360,520,220);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-800;sun.shadow.camera.right=800;sun.shadow.camera.top=800;sun.shadow.camera.bottom=-800;sun.shadow.bias=-.0003;scene.add(sun);
+const waterMat=new THREE.MeshStandardMaterial({color:0x2f7580,roughness:.28,metalness:.12});
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(5000,5000),waterMat);sea.rotation.x=-Math.PI/2;sea.position.y=-10;sea.receiveShadow=true;scene.add(sea);
+let seed=1977;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
+function noise(x,z){return Math.sin(x*.008+1.2)*Math.cos(z*.011-.8)*.52+Math.sin(x*.021+z*.016)*.24+Math.cos(z*.034-x*.019)*.12;}
+function heightAt(x,z){const r=Math.sqrt((x/760)**2+(z/690)**2);const mask=Math.max(0,1-r);return -24+Math.pow(mask,.66)*112+noise(x,z)*20*mask;}
+const N=180,extent=980,verts=[],cols=[],idx=[];
+const sand=new THREE.Color(0xb9a47b),grass=new THREE.Color(0x536d46),high=new THREE.Color(0x62685d),snow=new THREE.Color(0xb9c0b6);
+for(let iz=0;iz<=N;iz++){const z=-extent+2*extent*iz/N;for(let ix=0;ix<=N;ix++){const x=-extent+2*extent*ix/N,h=heightAt(x,z);verts.push(x,h,z);let col;if(h<4)col=sand.clone().lerp(grass,Math.max(0,(h+8)/20));else if(h<55)col=grass.clone().lerp(high,Math.max(0,(h-42)/43));else col=high.clone().lerp(snow,Math.max(0,(h-91)/35));const n=noise(x,z);col.multiplyScalar(.95+n*.08);cols.push(col.r,col.g,col.b);}}
+for(let z=0;z<N;z++)for(let x=0;x<N;x++){const a=z*(N+1)+x,b=a+1,c=a+N+1,d=c+1;idx.push(a,c,b,b,c,d);}
+const terrainGeo=new THREE.BufferGeometry();terrainGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));terrainGeo.setIndex(idx);terrainGeo.computeVertexNormals();
+const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.94}));terrain.receiveShadow=true;scene.add(terrain);
+const beachMat=new THREE.MeshStandardMaterial({color:0xc3ad7d,roughness:.95});
+function makeInstances(geometry,material,count){const m=new THREE.InstancedMesh(geometry,material,count);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
+const trunk=makeInstances(new THREE.CylinderGeometry(.42,.65,8,7),new THREE.MeshStandardMaterial({color:0x594432,roughness:1}),1500);
+const leafmat=new THREE.MeshStandardMaterial({color:0x345744,roughness:.9});
+const crown1=makeInstances(new THREE.ConeGeometry(5.4,12,8),leafmat,1500);
+const crown2=makeInstances(new THREE.ConeGeometry(4.2,10,8),new THREE.MeshStandardMaterial({color:0x41664a,roughness:.94}),1500);
+const crown3=makeInstances(new THREE.ConeGeometry(2.7,8,8),new THREE.MeshStandardMaterial({color:0x55784f,roughness:.9}),1500);
+const rock=makeInstances(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0x777c75,roughness:.98}),260);
+const oreMat=new THREE.MeshStandardMaterial({color:0x7f9c9b,roughness:.42,metalness:.55,emissive:0x102523,emissiveIntensity:.12});
+const oreMesh=makeInstances(new THREE.OctahedronGeometry(1,1),oreMat,90);
+const dummy=new THREE.Object3D();
+let treeCount=0,rockCount=0,oreCount=0;const resourceNodes=[];
+for(let i=0;i<8800;i++){const a=rand()*Math.PI*2,r=Math.sqrt(rand())*730,x=Math.cos(a)*r,z=Math.sin(a)*r*.88,h=heightAt(x,z);if(h<10)continue;const field=noise(x+410,z-130);if(field<-.27||rand()>.44)continue;const s=.72+rand()*.74;dummy.position.set(x,h+4*s,z);dummy.rotation.set(0,rand()*Math.PI*2,0);dummy.scale.setScalar(s);dummy.updateMatrix();trunk.setMatrixAt(treeCount,dummy.matrix);dummy.position.y=h+7*s;dummy.scale.set(s,s,s);dummy.updateMatrix();crown1.setMatrixAt(treeCount,dummy.matrix);dummy.position.y=h+12*s;dummy.scale.set(s*.78,s*.78,s*.78);dummy.updateMatrix();crown2.setMatrixAt(treeCount,dummy.matrix);dummy.position.y=h+16*s;dummy.scale.set(s*.52,s*.52,s*.52);dummy.updateMatrix();crown3.setMatrixAt(treeCount,dummy.matrix);treeCount++;if(rand()<.055)resourceNodes.push({type:'wood',x:x,z:z,y:h,amount:4});}
+for(let i=0;i<900&&rockCount<260;i++){const a=rand()*Math.PI*2,r=90+Math.sqrt(rand())*760,x=Math.cos(a)*r,z=Math.sin(a)*r*.84,y=heightAt(x,z);if(y<2||y>83)continue;const s=1.6+rand()*4;dummy.position.set(x,y+s*.45,z);dummy.rotation.set(rand()*.25,rand()*Math.PI*2,rand()*.25);dummy.scale.set(s*1.3,s*.8,s);dummy.updateMatrix();rock.setMatrixAt(rockCount,dummy.matrix);if(rand()<.24)resourceNodes.push({type:'stone',x:x,z:z,y:y+s,amount:3});rockCount++;}
+for(let i=0;i<130&&oreCount<90;i++){const a=rand()*Math.PI*2,r=150+Math.sqrt(rand())*590,x=Math.cos(a)*r,z=Math.sin(a)*r*.85,y=heightAt(x,z);if(y<30)continue;const s=2+rand()*2.8;dummy.position.set(x,y+s,z);dummy.rotation.set(rand()*.2,rand()*Math.PI*2,rand()*.2);dummy.scale.set(s*.7,s*1.7,s*.7);dummy.updateMatrix();oreMesh.setMatrixAt(oreCount,dummy.matrix);resourceNodes.push({type:'ore',x:x,z:z,y:y+s*2,amount:2});oreCount++;}
+[trunk,crown1,crown2,crown3].forEach(m=>{m.count=treeCount;m.instanceMatrix.needsUpdate=true;});rock.count=rockCount;rock.instanceMatrix.needsUpdate=true;oreMesh.count=oreCount;oreMesh.instanceMatrix.needsUpdate=true;
+const player=new THREE.Group();scene.add(player);
+const body=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,6,10),new THREE.MeshStandardMaterial({color:0x354a4b,roughness:.75}));body.position.y=5;body.castShadow=true;player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(1.65,12,10),new THREE.MeshStandardMaterial({color:0xb78d6b,roughness:.9}));head.position.set(0,9.5,0);head.castShadow=true;player.add(head);
+player.position.set(0,heightAt(0,0),0);
+let yaw=Math.PI,pitch=-.18,keys={},quality=2,buildMode=false,buildType=0,lastTime=performance.now(),statusTimer;
+let inventory={wood:40,stone:30,ore:5};
+function showStatus(msg){const el=document.getElementById('status');el.textContent=msg;el.classList.add('show');clearTimeout(statusTimer);statusTimer=setTimeout(()=>el.classList.remove('show'),1900);}
+function updateInventory(){for(const k of ['wood','stone','ore'])document.getElementById(k).textContent=inventory[k];}
+function setQuality(q){quality=q;document.querySelectorAll('[data-quality]').forEach(b=>b.classList.toggle('active',+b.dataset.quality===q));renderer.setPixelRatio(Math.min(devicePixelRatio,[.7,.9,1.2,1.5][q]));renderer.shadowMap.enabled=q>0;scene.fog.density=[.00085,.00062,.00048,.00035][q];const max=[420,650,900,1250][q];[trunk,crown1,crown2,crown3,rock,oreMesh].forEach(m=>m.visible=true);showStatus(['Qualidade baixa','Qualidade média','Qualidade alta','Qualidade ultra'][q]);}
+document.querySelectorAll('[data-quality]').forEach(b=>b.onclick=()=>setQuality(+b.dataset.quality));
+function terrainY(x,z){return heightAt(x,z);}
+function harvest(){let nearest=null,dist=18;for(const n of resourceNodes){if(n.amount<=0)continue;const d=Math.hypot(n.x-player.position.x,n.z-player.position.z);if(d<dist){dist=d;nearest=n;}}if(!nearest){showStatus('Chegue mais perto de uma árvore, rocha ou minério.');return;}nearest.amount--;inventory[nearest.type]++;updateInventory();showStatus('+1 '+({wood:'madeira',stone:'pedra',ore:'minério'}[nearest.type]));}
+function save(){localStorage.setItem('survival-modern-preview',JSON.stringify(inventory));showStatus('Inventário salvo neste navegador.');}
+function load(){try{const v=JSON.parse(localStorage.getItem('survival-modern-preview')||'null');if(v){inventory=v;updateInventory();showStatus('Inventário carregado.');}else showStatus('Ainda não há salvamento.');}catch(e){showStatus('Não foi possível carregar.');}}
+function place(){if(!buildMode)return;const type=['piso','muralha','portão'][buildType],costs=[{wood:8,stone:2,ore:0},{wood:14,stone:6,ore:0},{wood:24,stone:8,ore:2}][buildType];if(Object.keys(costs).some(k=>inventory[k]<costs[k])){showStatus('Recursos insuficientes para '+type+'.');return;}const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const x=Math.round((player.position.x+fwd.x*22)/20)*20,z=Math.round((player.position.z+fwd.z*22)/20)*20,y=terrainY(x,z)+1;let geo;if(buildType===0)geo=new THREE.BoxGeometry(18,1.4,18);else if(buildType===1)geo=new THREE.BoxGeometry(18,12,1.5);else geo=new THREE.BoxGeometry(18,12,1.5);const material=new THREE.MeshStandardMaterial({color:buildType===2?0x5e4e35:0x735b3d,roughness:.92});const piece=new THREE.Mesh(geo,material);piece.position.set(x,y+(buildType?6:0),z);piece.rotation.y=yaw;piece.castShadow=true;piece.receiveShadow=true;scene.add(piece);for(const k in costs)inventory[k]-=costs[k];updateInventory();showStatus(type+' colocado.');}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(/^F[1-9]$/.test(e.key))e.preventDefault();if(e.repeat)return;if(e.key==='e'||e.key==='E')harvest();if(e.key.toLowerCase()==='b'){buildMode=!buildMode;showStatus(buildMode?'Construção ativa — 1 piso, 2 muralha, 3 portão':'Construção desativada.');}if(e.key==='1')buildType=0;if(e.key==='2')buildType=1;if(e.key==='3')buildType=2;if(e.key==='F5'){e.preventDefault();save();}if(e.key==='F9'){e.preventDefault();load();}if(e.key==='F1')setQuality(0);if(e.key==='F2')setQuality(1);if(e.key==='F3')setQuality(2);if(e.key==='F4')setQuality(3);});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let dragging=false,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;if(buildMode)place();});
+addEventListener('pointerup',()=>dragging=false);
+addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=Math.max(-.75,Math.min(.25,pitch+dy*.003));});
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();keys[k]=true};b.onpointerup=b.onpointerleave=()=>keys[k]=false;});
+document.querySelector('[data-action="interact"]').onclick=harvest;document.querySelector('[data-action="build"]').onclick=()=>{buildMode=!buildMode;showStatus(buildMode?'Construção ativa':'Construção desativada');};
+let started=false;document.getElementById('start').onclick=()=>{started=true;document.getElementById('loading').style.display='none';showStatus('Explore a ilha e aproxime-se dos recursos.');};
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.045,(now-lastTime)/1000);lastTime=now;if(started){const forward=(keys.w?1:0)-(keys.s?1:0),side=(keys.d?1:0)-(keys.a?1:0),speed=42;const dx=(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed*dt,dz=(-Math.cos(yaw)*forward-Math.sin(yaw)*side)*speed*dt;const nx=player.position.x+dx,nz=player.position.z+dz;if(heightAt(nx,nz)>-7&&Math.hypot(nx/760,nz/690)<1.08){player.position.x=nx;player.position.z=nz;player.position.y=heightAt(nx,nz);}player.rotation.y=yaw;const back=new THREE.Vector3(Math.sin(yaw)*25,17,Math.cos(yaw)*25);const target=player.position.clone().add(new THREE.Vector3(0,7,0));camera.position.lerp(target.clone().add(back),Math.min(1,dt*5));camera.lookAt(target);}renderer.render(scene,camera);}
+requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
