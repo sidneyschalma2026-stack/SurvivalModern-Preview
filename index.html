@@ -34,7 +34,7 @@ button:hover,button.active{background:#b0ce9d;color:#19231c;border-color:#b0ce9d
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>Survival Modern</strong><small>Sobrevivência em ilha abandonada</small><small>Modelos CC0: Poly Haven · Mint</small></div>
+<div id="brand" class="panel"><strong>Survival Modern</strong><small>Ilha estratégica · explorar, sobreviver e construir</small><small>Montanhas · vilas · fortaleza costeira</small></div>
 <div id="inventory" class="panel">
   <span class="resource">Madeira <b id="wood">0</b></span>
   <span class="resource">Pedra <b id="stone">0</b></span>
@@ -62,20 +62,20 @@ button:hover,button.active{background:#b0ce9d;color:#19231c;border-color:#b0ce9d
 'use strict';
 if(!window.THREE){document.getElementById('loadmsg').textContent='Não foi possível carregar a biblioteca 3D. Verifique a conexão com a internet e abra novamente.';return;}
 const THREE=window.THREE, root=document.getElementById('game');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x78847d);scene.fog=new THREE.FogExp2(0x78847d,0.00062);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fbae0);scene.fog=new THREE.FogExp2(0x9fc2d7,0.00024);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,5000);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;root.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xc1cec4,0x333832,.92));
-const sun=new THREE.DirectionalLight(0xe6e3d4,1.35);sun.position.set(-360,520,220);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-800;sun.shadow.camera.right=800;sun.shadow.camera.top=800;sun.shadow.camera.bottom=-800;sun.shadow.bias=-.0003;scene.add(sun);
-const waterMat=new THREE.MeshStandardMaterial({color:0x2f7580,roughness:.28,metalness:.12});
+scene.add(new THREE.HemisphereLight(0xe1f0ff,0x4c6047,1.35));
+const sun=new THREE.DirectionalLight(0xffe4b5,2.15);sun.position.set(-360,520,220);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-800;sun.shadow.camera.right=800;sun.shadow.camera.top=800;sun.shadow.camera.bottom=-800;sun.shadow.bias=-.0003;scene.add(sun);
+const waterMat=new THREE.MeshStandardMaterial({color:0x147ca8,roughness:.18,metalness:.16});
 const sea=new THREE.Mesh(new THREE.PlaneGeometry(5000,5000),waterMat);sea.rotation.x=-Math.PI/2;sea.position.y=-10;sea.receiveShadow=true;scene.add(sea);
 let seed=1977;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
 function noise(x,z){return Math.sin(x*.008+1.2)*Math.cos(z*.011-.8)*.52+Math.sin(x*.021+z*.016)*.24+Math.cos(z*.034-x*.019)*.12;}
-function heightAt(x,z){const r=Math.sqrt((x/760)**2+(z/690)**2);const mask=Math.max(0,1-r);return -24+Math.pow(mask,.66)*112+noise(x,z)*20*mask;}
+function heightAt(x,z){const r=Math.sqrt((x/760)**2+(z/690)**2);const mask=Math.max(0,1-r);const base=-24+Math.pow(mask,.66)*112+noise(x,z)*20*mask;const peak=250*Math.exp(-(((x+95)/190)**2+((z-330)/250)**2));const ridge=52*Math.exp(-(((x-270)/160)**2+((z-260)/210)**2));return base+(peak+ridge)*mask;}
 const N=180,extent=980,verts=[],cols=[],uvs=[],idx=[];
-const sand=new THREE.Color(0xb9a47b),grass=new THREE.Color(0x536d46),high=new THREE.Color(0x62685d),snow=new THREE.Color(0xb9c0b6);
-for(let iz=0;iz<=N;iz++){const z=-extent+2*extent*iz/N;for(let ix=0;ix<=N;ix++){const x=-extent+2*extent*ix/N,h=heightAt(x,z);verts.push(x,h,z);uvs.push(x/14,z/14);let col;if(h<4)col=sand.clone().lerp(grass,Math.max(0,(h+8)/20));else if(h<55)col=grass.clone().lerp(high,Math.max(0,(h-42)/43));else col=high.clone().lerp(snow,Math.max(0,(h-91)/35));const n=noise(x,z);col.multiplyScalar(.95+n*.08);cols.push(col.r,col.g,col.b);}}
+const sand=new THREE.Color(0xcbb484),grass=new THREE.Color(0x5b8047),high=new THREE.Color(0x65715d),mountainRockColor=new THREE.Color(0x817e74),snow=new THREE.Color(0xe4e7e8);
+for(let iz=0;iz<=N;iz++){const z=-extent+2*extent*iz/N;for(let ix=0;ix<=N;ix++){const x=-extent+2*extent*ix/N,h=heightAt(x,z);verts.push(x,h,z);uvs.push(x/14,z/14);let col;if(h<4)col=sand.clone().lerp(grass,Math.max(0,(h+8)/20));else if(h<120)col=grass.clone().lerp(high,Math.max(0,(h-48)/72));else if(h<170)col=high.clone().lerp(mountainRockColor,(h-120)/50);else col=mountainRockColor.clone().lerp(snow,Math.min(1,(h-170)/80));const n=noise(x,z);col.multiplyScalar(.95+n*.08);cols.push(col.r,col.g,col.b);}}
 for(let z=0;z<N;z++)for(let x=0;x<N;x++){const a=z*(N+1)+x,b=a+1,c=a+N+1,d=c+1;idx.push(a,c,b,b,c,d);}
 const terrainGeo=new THREE.BufferGeometry();terrainGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));terrainGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));terrainGeo.setIndex(idx);terrainGeo.computeVertexNormals();
 const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.94}));terrain.receiveShadow=true;scene.add(terrain);
@@ -88,21 +88,37 @@ fetch('./assets/polyhaven/forrest_ground_01/manifest.json').then(r=>r.json()).th
  terrain.material.roughnessMap=configure(loader.load(dir+m.roughness));terrain.material.color.set(0xffffff);terrain.material.needsUpdate=true;
 }).catch(()=>showStatus('Usando terreno padrão.'));
 
-fetch('./assets/polyhaven/concrete_moss/manifest.json').then(r=>r.json()).then(m=>{
- const dir='./assets/polyhaven/concrete_moss/',loader=new THREE.TextureLoader();
- const tex=t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,2);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;};
- const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96,map:tex(loader.load(dir+m.diffuse)),normalMap:tex(loader.load(dir+m.normal)),roughnessMap:tex(loader.load(dir+m.roughness))});
- const ruin=new THREE.Group(),cx=84,cz=104,base=heightAt(cx,cz);ruin.position.set(cx,base,cz);scene.add(ruin);
- const add=(w,h,d,x,y,z,rz=0)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.rotation.z=rz;mesh.castShadow=true;mesh.receiveShadow=true;ruin.add(mesh);};
- // Abrigo de concreto parcialmente desabado, tomado pela vegetação.
- add(64,2,48,0,1,0);
- add(2,20,48,-31,11,0);add(2,16,48,31,9,0,.04);
- add(26,20,2,-18,11,-23);add(20,13,2,20,7,-23);
- add(17,15,2,-23,8,23);add(15,18,2,24,10,23);
- add(35,2,24,-12,21,-11,.1);add(26,2,20,22,19,9,-.16);
- const debris=new THREE.Mesh(new THREE.BoxGeometry(16,1.4,7),material);debris.position.set(8,3,5);debris.rotation.set(.15,.3,.22);debris.castShadow=true;debris.receiveShadow=true;ruin.add(debris);
- showStatus('Abrigo abandonado carregado.');
-}).catch(()=>{});
+// Fortaleza moderna, vilarejo, estradas e cachoeira: ilha estratégica aberta.
+const baseMat=new THREE.MeshStandardMaterial({color:0xb9beb8,roughness:.82});
+const roofMat=new THREE.MeshStandardMaterial({color:0x4d5b5d,roughness:.78});
+const glassMat=new THREE.MeshStandardMaterial({color:0x789da4,roughness:.24,metalness:.16});
+const roadMat=new THREE.MeshStandardMaterial({color:0x444b4b,roughness:.95});
+const lineMat=new THREE.MeshStandardMaterial({color:0xe1d7ae,roughness:.8});
+function placeBox(w,h,d,x,z,mat,lift=0){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);mesh.position.set(x,heightAt(x,z)+lift+h/2,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;}
+const fx=95,fz=130,baseY=heightAt(fx,fz);
+placeBox(174,3,132,fx,fz,baseMat,0);
+for(const side of [-1,1]){
+ for(const off of [-48,-16,16,48])placeBox(30,20,5,fx+off,fz+side*66,baseMat,2);
+ for(const off of [-42,-14,14,42])placeBox(5,20,28,fx+side*87,fz+off,baseMat,2);
+}
+function tower(x,z){placeBox(18,27,18,x,z,baseMat,3);placeBox(22,3,22,x,z,roofMat,30);placeBox(20,2,20,x,z,baseMat,33);placeBox(7,6,2,x,z+9,glassMat,18);}
+for(const dx of [-87,87])for(const dz of [-66,66])tower(fx+dx,fz+dz);
+placeBox(30,22,6,fx-52,fz+66,baseMat,2);placeBox(30,22,6,fx+52,fz+66,baseMat,2);
+placeBox(12,22,7,fx-20,fz+66,roofMat,2);placeBox(12,22,7,fx+20,fz+66,roofMat,2);
+placeBox(8,12,8,fx,fz+66,baseMat,2);
+placeBox(58,24,42,fx,fz,baseMat,3);placeBox(62,3,46,fx,fz,roofMat,27);
+for(const x of [-20,-7,7,20])placeBox(8,9,1.2,fx+x,fz+21.4,glassMat,11);
+placeBox(20,10,22,fx+42,fz-26,baseMat,3);placeBox(24,2,26,fx+42,fz-26,roofMat,13);
+placeBox(18,2,18,fx-42,fz+25,roofMat,12);
+const pad=new THREE.Mesh(new THREE.CircleGeometry(12,48),new THREE.MeshStandardMaterial({color:0x384341,roughness:.82}));pad.rotation.x=-Math.PI/2;pad.position.set(fx-42,heightAt(fx-42,fz+25)+13.2,fz+25);pad.receiveShadow=true;scene.add(pad);
+function mark(w,d,x,z,y){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.25,d),lineMat);m.position.set(x,y,z);scene.add(m);}
+const py=heightAt(fx-42,fz+25)+13.5;mark(1,12,fx-42,fz+25,py);mark(8,1,fx-42,fz+25,py);
+function road(points,width){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],0,p[1])));const samples=curve.getPoints(100),pos=[],ids=[];samples.forEach((p,i)=>{const q=samples[Math.min(i+1,samples.length-1)],dx=q.x-p.x,dz=q.z-p.z,len=Math.hypot(dx,dz)||1,nx=dz/len*width/2,nz=-dx/len*width/2,y=heightAt(p.x,p.z)+.55;pos.push(p.x+nx,y,p.z+nz,p.x-nx,y,p.z-nz);if(i<samples.length-1){const a=i*2;ids.push(a,a+1,a+2,a+1,a+3,a+2);}});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(ids);g.computeVertexNormals();const m=new THREE.Mesh(g,roadMat);m.receiveShadow=true;scene.add(m);}
+road([[0,-10],[8,35],[28,65],[62,92],[95,64]],12);
+road([[-360,145],[-240,165],[-150,175],[fx-90,fz+66]],9);
+function cabin(x,z,size=1){placeBox(24*size,14*size,20*size,x,z,baseMat,0);const roof=new THREE.Mesh(new THREE.ConeGeometry(18*size,10*size,4),new THREE.MeshStandardMaterial({color:0x784c3e,roughness:.9}));roof.position.set(x,heightAt(x,z)+20*size,z);roof.rotation.y=Math.PI/4;roof.castShadow=true;scene.add(roof);placeBox(5*size,8*size,1,x,z+10*size,glassMat,1);}
+[[-310,150],[-390,220],[-260,290],[-460,300],[-180,360]].forEach((p,i)=>cabin(p[0],p[1],.8+(i%3)*.18));
+const falls=new THREE.Mesh(new THREE.PlaneGeometry(24,100),new THREE.MeshStandardMaterial({color:0xbfe9f1,transparent:true,opacity:.88,roughness:.16,metalness:.08,emissive:0x163b44,emissiveIntensity:.25,side:THREE.DoubleSide}));falls.position.set(-95,Math.max(120,heightAt(-95,330)-95),330);falls.rotation.x=.12;scene.add(falls);
 const beachMat=new THREE.MeshStandardMaterial({color:0xc3ad7d,roughness:.95});
 function makeInstances(geometry,material,count){const m=new THREE.InstancedMesh(geometry,material,count);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
 const trunk=makeInstances(new THREE.CylinderGeometry(.42,.65,8,7),new THREE.MeshStandardMaterial({color:0x594432,roughness:1}),1500);
