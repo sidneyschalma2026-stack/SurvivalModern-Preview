@@ -94,6 +94,25 @@ jobs:
               suffix = ".jpg" if ".jpg" in url.lower() else ".png"
               download(url, output / (name + suffix))
           (output / "manifest.json").write_text(json.dumps({name: name + (".jpg" if ".jpg" in url.lower() else ".png") for name, url in textures.items()}), encoding="utf-8")
+          concrete_files = get_json("https://api.polyhaven.com/files/concrete_moss")
+          concrete_dir = pathlib.Path("assets/polyhaven/concrete_moss")
+          def choose_concrete(category):
+              options = concrete_files.get(category, {})
+              resolution = options.get("1k", {})
+              for fmt in ("jpg", "png"):
+                  if fmt in resolution:
+                      return resolution[fmt]["url"]
+              raise RuntimeError(f"Concrete texture missing: {category}; categories: {list(concrete_files)}")
+          concrete_textures = {
+              "diffuse": choose_concrete("Diffuse"),
+              "normal": choose_concrete("nor_gl"),
+              "roughness": choose_concrete("Rough"),
+          }
+          for name, url in concrete_textures.items():
+              suffix = ".jpg" if ".jpg" in url.lower() else ".png"
+              download(url, concrete_dir / (name + suffix))
+          (concrete_dir / "manifest.json").write_text(json.dumps({name: name + (".jpg" if ".jpg" in url.lower() else ".png") for name, url in concrete_textures.items()}), encoding="utf-8")
+          pathlib.Path(concrete_dir / "CREDITS.txt").write_text("Concrete Moss by Rob Tuytel, Poly Haven, CC0. https://polyhaven.com/a/concrete_moss\n", encoding="utf-8")
           download("https://cdn.mint.gg/owned-artifacts/66a66d41a30b6a5bd779dc4ee29fdd227531e837ae01ad8a8e3ba9b9f8fb3c6b", pathlib.Path("assets/character/realistic-human.glb"))
           pathlib.Path("assets/character/CREDITS.txt").write_text("Realistic Human by Mint, CC0 1.0 Universal. https://mint.gg/free-3d-models/realistic-human\n", encoding="utf-8")
           pathlib.Path("assets/polyhaven/forrest_ground_01/CREDITS.txt").write_text("Forest Ground 01 by Rob Tuytel, Poly Haven, CC0. https://polyhaven.com/a/forrest_ground_01\n", encoding="utf-8")
