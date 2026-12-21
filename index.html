@@ -34,7 +34,7 @@ button:hover,button.active{background:#b0ce9d;color:#19231c;border-color:#b0ce9d
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>Survival Modern</strong><small>Ilha com árvores, terreno e personagem realistas</small><small><a href="https://polyhaven.com/a/tree_small_02" target="_blank" rel="noopener" style="color:#b9d6a6">Modelos e terreno: Poly Haven CC0 · Personagem: Mint CC0</a></small></div>
+<div id="brand" class="panel"><strong>Survival Modern</strong><small>Sobrevivência em ilha abandonada</small><small>Modelos CC0: Poly Haven · Mint</small></div>
 <div id="inventory" class="panel">
   <span class="resource">Madeira <b id="wood">0</b></span>
   <span class="resource">Pedra <b id="stone">0</b></span>
@@ -62,12 +62,12 @@ button:hover,button.active{background:#b0ce9d;color:#19231c;border-color:#b0ce9d
 'use strict';
 if(!window.THREE){document.getElementById('loadmsg').textContent='Não foi possível carregar a biblioteca 3D. Verifique a conexão com a internet e abra novamente.';return;}
 const THREE=window.THREE, root=document.getElementById('game');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x91b6c4);scene.fog=new THREE.FogExp2(0x91b6c4,0.00048);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x78847d);scene.fog=new THREE.FogExp2(0x78847d,0.00062);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,5000);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;root.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xd5e5ed,0x384338,1.18));
-const sun=new THREE.DirectionalLight(0xffe5c0,2.3);sun.position.set(-360,520,220);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-800;sun.shadow.camera.right=800;sun.shadow.camera.top=800;sun.shadow.camera.bottom=-800;sun.shadow.bias=-.0003;scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xc1cec4,0x333832,.92));
+const sun=new THREE.DirectionalLight(0xe6e3d4,1.35);sun.position.set(-360,520,220);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-800;sun.shadow.camera.right=800;sun.shadow.camera.top=800;sun.shadow.camera.bottom=-800;sun.shadow.bias=-.0003;scene.add(sun);
 const waterMat=new THREE.MeshStandardMaterial({color:0x2f7580,roughness:.28,metalness:.12});
 const sea=new THREE.Mesh(new THREE.PlaneGeometry(5000,5000),waterMat);sea.rotation.x=-Math.PI/2;sea.position.y=-10;sea.receiveShadow=true;scene.add(sea);
 let seed=1977;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
@@ -87,6 +87,22 @@ fetch('./assets/polyhaven/forrest_ground_01/manifest.json').then(r=>r.json()).th
  terrain.material.normalMap=configure(loader.load(dir+m.normal));terrain.material.normalScale.set(.72,.72);
  terrain.material.roughnessMap=configure(loader.load(dir+m.roughness));terrain.material.color.set(0xffffff);terrain.material.needsUpdate=true;
 }).catch(()=>showStatus('Usando terreno padrão.'));
+
+fetch('./assets/polyhaven/concrete_moss/manifest.json').then(r=>r.json()).then(m=>{
+ const dir='./assets/polyhaven/concrete_moss/',loader=new THREE.TextureLoader();
+ const tex=t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,2);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;};
+ const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96,map:tex(loader.load(dir+m.diffuse)),normalMap:tex(loader.load(dir+m.normal)),roughnessMap:tex(loader.load(dir+m.roughness))});
+ const ruin=new THREE.Group(),cx=84,cz=104,base=heightAt(cx,cz);ruin.position.set(cx,base,cz);scene.add(ruin);
+ const add=(w,h,d,x,y,z,rz=0)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.rotation.z=rz;mesh.castShadow=true;mesh.receiveShadow=true;ruin.add(mesh);};
+ // Abrigo de concreto parcialmente desabado, tomado pela vegetação.
+ add(64,2,48,0,1,0);
+ add(2,20,48,-31,11,0);add(2,16,48,31,9,0,.04);
+ add(26,20,2,-18,11,-23);add(20,13,2,20,7,-23);
+ add(17,15,2,-23,8,23);add(15,18,2,24,10,23);
+ add(35,2,24,-12,21,-11,.1);add(26,2,20,22,19,9,-.16);
+ const debris=new THREE.Mesh(new THREE.BoxGeometry(16,1.4,7),material);debris.position.set(8,3,5);debris.rotation.set(.15,.3,.22);debris.castShadow=true;debris.receiveShadow=true;ruin.add(debris);
+ showStatus('Abrigo abandonado carregado.');
+}).catch(()=>{});
 const beachMat=new THREE.MeshStandardMaterial({color:0xc3ad7d,roughness:.95});
 function makeInstances(geometry,material,count){const m=new THREE.InstancedMesh(geometry,material,count);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
 const trunk=makeInstances(new THREE.CylinderGeometry(.42,.65,8,7),new THREE.MeshStandardMaterial({color:0x594432,roughness:1}),1500);
