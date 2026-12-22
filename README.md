@@ -1,10 +1,18 @@
-# Survival Modern — prévia jogável
+# Survival Modern — prévia 3D no navegador
 
-Esta página contém somente uma prévia 3D procedural da ilha. O código e os assets do projeto Unreal principal continuam no repositório privado.
+A página é um protótipo 3D procedural para abrir e experimentar no navegador. Ela mostra a ilha com fortaleza, estrada, vila, cachoeira, palmeiras costeiras, árvores de copa larga, coníferas, pedras, minério e animais.
 
-Para abrir a prévia depois da publicação, visite:
-https://sidneyschalma2026-stack.github.io/SurvivalModern-Preview/
+A vegetação usa meshes instanciadas para reduzir o custo de desenho; a qualidade inicial diminui automaticamente em aparelhos móveis e equipamentos com menos memória. A cena não usa downloads de modelos pesados durante a abertura. O estilo continua sendo uma aproximação procedural, não o visual fotorrealista da imagem de referência.
 
-Controles: WASD para andar, arrastar o mouse para olhar, E para coletar, B para modo de construção, 1/2/3 para selecionar peça, clique para colocar, F1–F4 para qualidade, F5 para salvar localmente.
+## Abrir
 
-É necessário internet para carregar Three.js do CDN. A prévia usa geometria leve e não é o mapa Unreal realista final.
+[Iniciar a prévia 3D](https://sidneyschalma2026-stack.github.io/SurvivalModern-Preview/)
+
+## Controles
+
+- WASD para andar e arrastar o mouse para olhar.
+- E coleta recursos; B ativa construção; 1/2/3 escolhem peça; clique coloca.
+- F1–F4 mudam qualidade; F5 salva o inventário no navegador; F9 carrega.
+- No celular há botões na tela e joystick.
+
+A versão web serve para ver e movimentar a ilha sem instalar Unreal. O projeto Unreal é separado e fica no repositório privado.
