@@ -58,6 +58,10 @@ jobs:
           )
           print(f"Downloaded {main_name} and dependencies: {total / 1024 / 1024:.1f} MiB")
           PY
+      - name: Otimizar a árvore escaneada para computadores modestos
+        run: |
+          MODEL=$(python3 -c "import json; print(json.load(open('assets/polyhaven/tree_small_02/manifest.json'))['model'])")
+          npx --yes @gltf-transform/cli@4.5.1 simplify "assets/polyhaven/tree_small_02/$MODEL" assets/polyhaven/tree_small_02/tree-optimized.glb --simplify-ratio 0.003 --simplify-error 0.015
       - name: Baixar materiais realistas e personagem CC0
         run: |
           python3 - <<'PY'
