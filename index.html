@@ -81,13 +81,6 @@ for(let z=0;z<N;z++)for(let x=0;x<N;x++){const a=z*(N+1)+x,b=a+1,c=a+N+1,d=c+1;i
 const terrainGeo=new THREE.BufferGeometry();terrainGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));terrainGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));terrainGeo.setIndex(idx);terrainGeo.computeVertexNormals();
 const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.94}));terrain.receiveShadow=true;scene.add(terrain);
 
-fetch('./assets/polyhaven/forrest_ground_01/manifest.json').then(r=>r.json()).then(m=>{
- const dir='./assets/polyhaven/forrest_ground_01/',loader=new THREE.TextureLoader();
- const configure=t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,1);t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;};
- terrain.material.map=configure(loader.load(dir+m.diffuse));terrain.material.map.encoding=THREE.sRGBEncoding;
- terrain.material.normalMap=configure(loader.load(dir+m.normal));terrain.material.normalScale.set(.72,.72);
- terrain.material.roughnessMap=configure(loader.load(dir+m.roughness));terrain.material.color.set(0xffffff);terrain.material.needsUpdate=true;
-}).catch(()=>showStatus('Usando terreno padrão.'));
 
 // Fortaleza moderna, vilarejo, estradas e cachoeira: ilha estratégica aberta.
 const baseMat=new THREE.MeshStandardMaterial({color:0xb9beb8,roughness:.82});
@@ -153,18 +146,21 @@ for(let i=0;i<800&&alpineMade<alpineTarget;i++){const a=rand()*Math.PI*2,r=260+r
 [palmTrunks,broadTrunks,broadCrowns,pineTrunks,pineCrowns].forEach(m=>{m.count=m===palmTrunks?palmMade:m===broadTrunks||m===broadCrowns?broadleafMade:alpineMade;m.instanceMatrix.needsUpdate=true;});palmLeaves.count=palmMade*7;palmLeaves.instanceMatrix.needsUpdate=true;
 function makeDeer(x,z,scale,yaw){const deer=new THREE.Group(),coat=new THREE.MeshStandardMaterial({color:0x89603e,roughness:.93}),dark=new THREE.MeshStandardMaterial({color:0x49372d,roughness:.95}),cream=new THREE.MeshStandardMaterial({color:0xd9c6a1,roughness:.9});const body=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),coat);body.scale.set(4.5*scale,2.5*scale,2*scale);body.position.y=4.5*scale;deer.add(body);const neck=new THREE.Mesh(new THREE.CylinderGeometry(.75*scale,1.1*scale,4*scale,6),coat);neck.position.set(2.7*scale,6.3*scale,0);neck.rotation.z=-.4;deer.add(neck);const head=new THREE.Mesh(new THREE.SphereGeometry(1*scale,7,5),coat);head.position.set(4.1*scale,8.3*scale,0);deer.add(head);const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.45*scale,6,4),cream);muzzle.position.set(4.9*scale,7.9*scale,0);deer.add(muzzle);for(const lx of [-2.6,2.4])for(const lz of [-1,1]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.22*scale,.17*scale,3.4*scale,5),dark);leg.position.set(lx*scale,1.7*scale,lz*scale);deer.add(leg);}deer.position.set(x,heightAt(x,z),z);deer.rotation.y=yaw;deer.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});scene.add(deer);}
 const animalCount=autoQuality===1?5:10;let animalMade=0;for(let i=0;i<500&&animalMade<animalCount;i++){const a=rand()*Math.PI*2,r=230+rand()*250,x=Math.cos(a)*r-150,z=Math.sin(a)*r*.82+160,h=heightAt(x,z);if(h<25||h>145)continue;makeDeer(x,z,.68+rand()*.28,rand()*Math.PI*2);animalMade++;}
-const birdCount=autoQuality===1?6:12,birdBodies=makeInstances(new THREE.SphereGeometry(1,7,5),new THREE.MeshStandardMaterial({color:0x263b43,roughness:.8}),birdCount),birdWings=makeInstances(new THREE.BoxGeometry(2.1,.16,.8),new THREE.MeshStandardMaterial({color:0x304954,roughness:.85}),birdCount*2);for(let i=0;i<birdCount;i++){writeInstance(birdBodies,i,(rand()-.5)*940,105+rand()*185,(rand()-.5)*800,.8,rand()*Math.PI*2,.5,.6);writeInstance(birdWings,i*2,0,0,-.7,1,0,1,1);writeInstance(birdWings,i*2+1,0,0,.7,1,0,1,1);}birdBodies.instanceMatrix.needsUpdate=true;birdWings.instanceMatrix.needsUpdate=true;
+const birdCount=autoQuality===1?6:12,birdBodies=makeInstances(new THREE.SphereGeometry(1,7,5),new THREE.MeshStandardMaterial({color:0x263b43,roughness:.8}),birdCount),birdWings=makeInstances(new THREE.BoxGeometry(2.1,.16,.8),new THREE.MeshStandardMaterial({color:0x304954,roughness:.85}),birdCount*2);for(let i=0;i<birdCount;i++){const bx=(rand()-.5)*940,by=105+rand()*185,bz=(rand()-.5)*800,byaw=rand()*Math.PI*2;writeInstance(birdBodies,i,bx,by,bz,.8,byaw,.5,.6);writeInstance(birdWings,i*2,bx,by,bz-.7,1,byaw,1,1);writeInstance(birdWings,i*2+1,bx,by,bz+.7,1,byaw,1,1);}birdBodies.instanceMatrix.needsUpdate=true;birdWings.instanceMatrix.needsUpdate=true;
 
 const player=new THREE.Group();scene.add(player);
 const body=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,6,10),new THREE.MeshStandardMaterial({color:0x354a4b,roughness:.75}));body.position.y=5;body.castShadow=true;player.add(body);
 const head=new THREE.Mesh(new THREE.SphereGeometry(1.65,12,10),new THREE.MeshStandardMaterial({color:0xb78d6b,roughness:.9}));head.position.set(0,9.5,0);head.castShadow=true;player.add(head);
 player.position.set(0,heightAt(0,0),0);
-const characterLoader=new THREE.GLTFLoader();
-characterLoader.load('./assets/character/realistic-human.glb',gltf=>{
- const model=gltf.scene;const box=new THREE.Box3().setFromObject(model);const scale=12/Math.max(.1,box.max.y-box.min.y);
- model.scale.setScalar(scale);model.position.y=-box.min.y*scale;model.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;if(n.material){n.material.roughness=Math.max(.5,n.material.roughness||.7);n.material.needsUpdate=true;}}});
- body.visible=false;head.visible=false;player.add(model);showStatus('Personagem realista carregado.');
-},undefined,()=>showStatus('Modelo do personagem não carregou.'));
+// Personagem leve montado com poucas formas, sem baixar modelos externos durante a abertura.
+const jacketMat=new THREE.MeshStandardMaterial({color:0x48574c,roughness:.83}),pantsMat=new THREE.MeshStandardMaterial({color:0x303d3b,roughness:.9}),bootMat=new THREE.MeshStandardMaterial({color:0x302820,roughness:.95}),skinMat=new THREE.MeshStandardMaterial({color:0xb88968,roughness:.92}),gearMat=new THREE.MeshStandardMaterial({color:0x776b4e,roughness:.9});
+body.material=jacketMat;body.scale.set(1,1.08,.78);
+function addPlayerPart(geo,mat,x,y,z,sx,sy,sz,rz=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.z=rz;m.castShadow=true;m.receiveShadow=true;player.add(m);return m;}
+addPlayerPart(new THREE.BoxGeometry(1,1,1),gearMat,-2,5.6,-.7,1.1,2.7,1.35);
+for(const side of [-1,1]){addPlayerPart(new THREE.CylinderGeometry(.72,.62,4.5,8),jacketMat,side*2.15,5.1,0,.9,1,1,side*.08);addPlayerPart(new THREE.SphereGeometry(.63,8,6),skinMat,side*2.4,2.7,.05,.75,.8,.72);addPlayerPart(new THREE.CylinderGeometry(.8,.68,4.1,8),pantsMat,side*.92,1.9,0,.82,1,.85,side*.05);addPlayerPart(new THREE.BoxGeometry(1.45,.7,2.2),bootMat,side*.92,.36,.25,1,1,1);}
+addPlayerPart(new THREE.SphereGeometry(1.15,10,8),new THREE.MeshStandardMaterial({color:0x382d28,roughness:.96}),0,10.55,-.05,1.05,.57,.92);
+for(const side of [-1,1])addPlayerPart(new THREE.SphereGeometry(.13,6,5),new THREE.MeshStandardMaterial({color:0x211b17,roughness:.6}),side*.48,9.62,.97,.9,.9,.45);
+
 
 let yaw=Math.PI,pitch=-.18,keys={},quality=autoQuality,buildMode=false,buildType=0,lastTime=performance.now(),statusTimer;
 let inventory={wood:40,stone:30,ore:5};
