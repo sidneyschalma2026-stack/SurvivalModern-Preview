@@ -56,6 +56,7 @@ button:hover,button.active{background:#b0ce9d;color:#19231c;border-color:#b0ce9d
 </div>
 <div id="loading"><div><h1>SURVIVAL MODERN</h1><p>Prévia 3D de exploração, coleta e construção. Esta cena roda no navegador e não é o projeto Unreal final.</p><button id="start">ENTRAR NA ILHA</button><p id="loadmsg">Carregando cenário…</p></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 (function(){
 'use strict';
@@ -147,6 +148,19 @@ function makeDeer(x,z,scale,yaw){const deer=new THREE.Group(),coat=new THREE.Mes
 const animalCount=autoQuality===1?5:10;let animalMade=0;for(let i=0;i<500&&animalMade<animalCount;i++){const a=rand()*Math.PI*2,r=230+rand()*250,x=Math.cos(a)*r-150,z=Math.sin(a)*r*.82+160,h=heightAt(x,z);if(h<25||h>145)continue;makeDeer(x,z,.68+rand()*.28,rand()*Math.PI*2);animalMade++;}
 const birdCount=autoQuality===1?6:12,birdBodies=makeInstances(new THREE.SphereGeometry(1,7,5),new THREE.MeshStandardMaterial({color:0x263b43,roughness:.8}),birdCount),birdWings=makeInstances(new THREE.BoxGeometry(2.1,.16,.8),new THREE.MeshStandardMaterial({color:0x304954,roughness:.85}),birdCount*2);for(let i=0;i<birdCount;i++){const bx=(rand()-.5)*940,by=105+rand()*185,bz=(rand()-.5)*800,byaw=rand()*Math.PI*2;writeInstance(birdBodies,i,bx,by,bz,.8,byaw,.5,.6);writeInstance(birdWings,i*2,bx,by,bz-.7,1,byaw,1,1);writeInstance(birdWings,i*2+1,bx,by,bz+.7,1,byaw,1,1);}birdBodies.instanceMatrix.needsUpdate=true;birdWings.instanceMatrix.needsUpdate=true;
 
+// Árvores escaneadas são simplificadas no GitHub Actions e instanciadas só perto da câmera.
+if(window.THREE.GLTFLoader){new THREE.GLTFLoader().load('./assets/polyhaven/tree_small_02/tree-optimized.glb',gltf=>{
+ const source=gltf.scene;source.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(source),assetScale=28/Math.max(1,box.max.y-box.min.y);
+ const detailedTreeCount=Math.min(treePositions.length,autoQuality===1?14:26);
+ for(let i=0;i<detailedTreeCount;i++){const zero=new THREE.Matrix4().makeScale(0,0,0);trunk.setMatrixAt(i,zero);crown1.setMatrixAt(i,zero);crown2.setMatrixAt(i,zero);crown3.setMatrixAt(i,zero);}
+ [trunk,crown1,crown2,crown3].forEach(m=>m.instanceMatrix.needsUpdate=true);
+ const parts=[];source.traverse(node=>{if(node.isMesh)parts.push({geometry:node.geometry,material:node.material,base:node.matrixWorld.clone()});});
+ const groups=parts.map(part=>{const mesh=new THREE.InstancedMesh(part.geometry,part.material,detailedTreeCount);mesh.castShadow=autoQuality>=2;mesh.receiveShadow=true;scene.add(mesh);return {mesh,base:part.base};});
+ const pos=new THREE.Vector3(),rot=new THREE.Quaternion(),scale=new THREE.Vector3(assetScale,assetScale,assetScale),matrix=new THREE.Matrix4();
+ treePositions.slice(0,detailedTreeCount).forEach((tree,i)=>{pos.set(tree.x,tree.y,tree.z);rot.setFromAxisAngle(new THREE.Vector3(0,1,0),tree.yaw);matrix.compose(pos,rot,scale);groups.forEach(g=>g.mesh.setMatrixAt(i,matrix.clone().multiply(g.base)));});
+ groups.forEach(g=>g.mesh.instanceMatrix.needsUpdate=true);
+},undefined,()=>showStatus('Usando árvores leves; modelo escaneado indisponível.'));}
+
 const player=new THREE.Group();scene.add(player);
 const body=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,6,10),new THREE.MeshStandardMaterial({color:0x354a4b,roughness:.75}));body.position.y=5;body.castShadow=true;player.add(body);
 const head=new THREE.Mesh(new THREE.SphereGeometry(1.65,12,10),new THREE.MeshStandardMaterial({color:0xb78d6b,roughness:.9}));head.position.set(0,9.5,0);head.castShadow=true;player.add(head);
@@ -154,11 +168,12 @@ player.position.set(0,heightAt(0,0),0);
 // Personagem leve montado com poucas formas, sem baixar modelos externos durante a abertura.
 const jacketMat=new THREE.MeshStandardMaterial({color:0x48574c,roughness:.83}),pantsMat=new THREE.MeshStandardMaterial({color:0x303d3b,roughness:.9}),bootMat=new THREE.MeshStandardMaterial({color:0x302820,roughness:.95}),skinMat=new THREE.MeshStandardMaterial({color:0xb88968,roughness:.92}),gearMat=new THREE.MeshStandardMaterial({color:0x776b4e,roughness:.9});
 body.material=jacketMat;body.scale.set(1,1.08,.78);
-function addPlayerPart(geo,mat,x,y,z,sx,sy,sz,rz=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.z=rz;m.castShadow=true;m.receiveShadow=true;player.add(m);return m;}
+const fallbackHuman=new THREE.Group();player.add(fallbackHuman);function addPlayerPart(geo,mat,x,y,z,sx,sy,sz,rz=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.z=rz;m.castShadow=true;m.receiveShadow=true;fallbackHuman.add(m);return m;}
 addPlayerPart(new THREE.BoxGeometry(1,1,1),gearMat,-2,5.6,-.7,1.1,2.7,1.35);
 for(const side of [-1,1]){addPlayerPart(new THREE.CylinderGeometry(.72,.62,4.5,8),jacketMat,side*2.15,5.1,0,.9,1,1,side*.08);addPlayerPart(new THREE.SphereGeometry(.63,8,6),skinMat,side*2.4,2.7,.05,.75,.8,.72);addPlayerPart(new THREE.CylinderGeometry(.8,.68,4.1,8),pantsMat,side*.92,1.9,0,.82,1,.85,side*.05);addPlayerPart(new THREE.BoxGeometry(1.45,.7,2.2),bootMat,side*.92,.36,.25,1,1,1);}
 addPlayerPart(new THREE.SphereGeometry(1.15,10,8),new THREE.MeshStandardMaterial({color:0x382d28,roughness:.96}),0,10.55,-.05,1.05,.57,.92);
 for(const side of [-1,1])addPlayerPart(new THREE.SphereGeometry(.13,6,5),new THREE.MeshStandardMaterial({color:0x211b17,roughness:.6}),side*.48,9.62,.97,.9,.9,.45);
+new THREE.GLTFLoader().load('./assets/character/realistic-human.glb',gltf=>{const model=gltf.scene,box=new THREE.Box3().setFromObject(model),scale=12/Math.max(.1,box.max.y-box.min.y);model.scale.setScalar(scale);model.position.y=-box.min.y*scale;model.traverse(n=>{if(n.isMesh){n.castShadow=autoQuality>=2;n.receiveShadow=true;}});body.visible=false;head.visible=false;fallbackHuman.visible=false;player.add(model);showStatus('Personagem realista carregado.');},undefined,()=>showStatus('Usando personagem leve.')); 
 
 
 let yaw=Math.PI,pitch=-.18,keys={},quality=autoQuality,buildMode=false,buildType=0,lastTime=performance.now(),statusTimer;
